@@ -7,47 +7,43 @@
 // 4. Lo borra, aunque haya fallado la lectura, para no dejar snippets de prueba.
 //
 // Si un paso falla, el check falla con el paso y el status en el mensaje.
+//
+// Usa el fetch nativo de Node 22. El módulo request del runtime de New Relic es un adaptador sobre got que
+// rechaza json: true junto con body ("The body, json and form options are mutually exclusive").
 const assert = require('assert');
-const request = require('request');
-const { promisify } = require('util');
-
-const post = promisify(request.post);
-const get = promisify(request.get);
-const del = promisify(request.delete);
 
 const BASE_URL = '${base_url}';
 const CODE = 'let x: number = 5;\nprintln(x);';
 // Que un servicio colgado no deje el check esperando para siempre.
 const TIMEOUT_MS = 15000;
 
-function expectStatus(step, response, expected) {
-  assert.strictEqual(
-    response.statusCode,
-    expected,
-    `$${step}: se esperaba $${expected} y respondió $${response.statusCode} $${JSON.stringify(response.body)}`,
-  );
+async function call(step, url, { method = 'GET', headers = {}, body } = {}, expected) {
+  const response = await fetch(url, {
+    method,
+    headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const text = await response.text();
+  assert.strictEqual(response.status, expected, `$${step}: se esperaba $${expected} y respondió $${response.status} $${text}`);
+  return text ? JSON.parse(text) : null;
 }
 
 async function main() {
-  const token = await post({
-    url: 'https://${auth0_domain}/oauth/token',
-    json: true,
-    timeout: TIMEOUT_MS,
+  const token = await call('Token de Auth0', 'https://${auth0_domain}/oauth/token', {
+    method: 'POST',
     body: {
       grant_type: 'client_credentials',
       client_id: '${client_id}',
       client_secret: $secure.${secret_key},
       audience: '${auth0_audience}',
     },
-  });
-  expectStatus('Token de Auth0', token, 200);
-  const headers = { Authorization: `Bearer $${token.body.access_token}` };
+  }, 200);
+  const headers = { Authorization: `Bearer $${token.access_token}` };
 
-  const created = await post({
-    url: `$${BASE_URL}/api/snippets`,
+  const created = await call('Crear el snippet', `$${BASE_URL}/api/snippets`, {
+    method: 'POST',
     headers,
-    json: true,
-    timeout: TIMEOUT_MS,
     body: {
       name: `synthetic-$${Date.now()}`,
       description: 'Creado por el monitor sintético de New Relic; se borra solo',
@@ -55,18 +51,14 @@ async function main() {
       version: '1.1',
       content: CODE,
     },
-  });
-  expectStatus('Crear el snippet', created, 201);
-  const id = created.body.id;
-  console.log(`Snippet creado: $${id}`);
+  }, 201);
+  console.log(`Snippet creado: $${created.id}`);
 
   try {
-    const read = await get({ url: `$${BASE_URL}/api/snippets/$${id}`, headers, json: true, timeout: TIMEOUT_MS });
-    expectStatus('Leer el snippet', read, 200);
-    assert.strictEqual(read.body.content, CODE, 'Leer el snippet: el código no es el que se guardó');
+    const read = await call('Leer el snippet', `$${BASE_URL}/api/snippets/$${created.id}`, { headers }, 200);
+    assert.strictEqual(read.content, CODE, 'Leer el snippet: el código no es el que se guardó');
   } finally {
-    const deleted = await del({ url: `$${BASE_URL}/api/snippets/$${id}`, headers, timeout: TIMEOUT_MS });
-    expectStatus('Borrar el snippet', deleted, 204);
+    await call('Borrar el snippet', `$${BASE_URL}/api/snippets/$${created.id}`, { method: 'DELETE', headers }, 204);
   }
 }
 
