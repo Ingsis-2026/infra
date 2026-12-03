@@ -38,7 +38,8 @@ variable "synthetics_locations" {
 variable "flow_check_period" {
   description = <<-EOT
     Cada cuánto corre el monitor que crea, lee y borra un snippet de punta a punta. Los ping son gratis, pero este
-    cuenta contra los checks del plan (500 por mes en el gratuito, por eso el default). Para la demo, EVERY_5_MINUTES.
+    cuenta contra los checks del plan (500 por mes en el gratuito), por eso corre cada 6 horas, también para la demo.
+    Con más frecuencia New Relic lo rechaza (PAYMENT_REQUIRED): cada hora ya serían 720 checks por mes.
   EOT
   type        = string
   default     = "EVERY_6_HOURS"

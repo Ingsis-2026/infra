@@ -59,6 +59,11 @@ resource "newrelic_synthetics_script_monitor" "snippet_flow" {
     client_id      = var.auth0_synthetics_client_id
     secret_key     = newrelic_synthetics_secure_credential.auth0_client_secret[0].key
   })
+
+  # Como en el de certificado: New Relic actualiza solo el runtime a la última versión de Node 22.
+  lifecycle {
+    ignore_changes = [runtime_type_version]
+  }
 }
 
 # El certificado de Let's Encrypt dura 90 días. Lo renueva el servicio certbot del stack cada 12 h; si eso falla
