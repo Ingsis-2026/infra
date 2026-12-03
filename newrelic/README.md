@@ -163,7 +163,7 @@ Una sola vez por cuenta y por entorno.
 
    El próximo CD de printscript-ui (un push a `dev` o `master`) arma la imagen con el agente; sin las variables, la UI no lo carga. Para verlo: usar la UI y mirar **Browser → printscript-ui-dev** en New Relic, o la página **Navegador** del dashboard. Si alguna de las claves de la cuenta sale `null` (New Relic devolvió la configuración con otra forma), están en `terraform output browser_js_config` o en Browser → la aplicación → *Application settings*, en el snippet de copy/paste (`accountID`, `trustKey`, `licenseKey`).
 
-Los monitores de ping son gratis y corren cada minuto. El de punta a punta cuenta contra los checks del plan (500 por mes en el gratuito), por eso corre cada 6 horas; para la demo, `flow_check_period = "EVERY_5_MINUTES"` y otro `apply`.
+Los monitores de ping son gratis y corren cada minuto. El de punta a punta cuenta contra los checks del plan (500 por mes en el gratuito), por eso corre cada 6 horas, también para la demo. New Relic rechaza un período que, sumado a los demás monitores, se pase de ese límite (`PAYMENT_REQUIRED: Exceeds account subscription limits`): cada 5 minutos serían unos 8.600 checks por mes y cada hora, 720. Con los dos entornos cada 6 horas (120 cada uno) y los dos chequeos de certificado diarios (30 cada uno), son unos 300 por mes.
 
 ## Probar que las alertas saltan
 

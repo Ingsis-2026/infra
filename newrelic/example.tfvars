@@ -10,5 +10,6 @@ alert_emails = ["alguien@mail.austral.edu.ar"]
 # La aplicación M2M de Auth0 del monitor de punta a punta. Vacío: ese monitor no se crea.
 auth0_synthetics_client_id = ""
 
-# Para la demo, que el monitor de punta a punta corra seguido (cuenta contra los checks del plan).
-# flow_check_period = "EVERY_5_MINUTES"
+# Cada cuánto corre el monitor de punta a punta. En el plan gratuito, cada 6 horas es lo más seguido que New Relic
+# acepta (cuenta contra los 500 checks por mes); con un plan pago se puede bajar, por ejemplo a EVERY_15_MINUTES.
+# flow_check_period = "EVERY_6_HOURS"
